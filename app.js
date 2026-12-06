@@ -2,6 +2,10 @@ import { db } from "./db.js";
 import { normalizeWord, mergeUniqueCards, scheduleReview, buildSession, parsePastedWords, calculateProgress, escapeCsv, makeId, asList, makeBusinessExample } from "./logic.js";
 
 const state = { cards: [], tombstones: [], reviews: [], session: [], index: 0, reverse: false, answerRevealed: true, supabase: null, user: null };
+const DEFAULT_SYNC_CONFIG = {
+  url: "https://ixcwfdxjbaipiijjfzrv.supabase.co",
+  key: "sb_publishable_Iv7dun22Hk49oHN-y9Nqng_2WtE4LxR"
+};
 const el = (id) => document.getElementById(id);
 
 async function refreshState() {
@@ -186,7 +190,7 @@ async function loadPrivateSeed() {
   try { const response = await fetch("./private-data/seed-vocabulary.json", { cache: "no-store" }); if (response.ok) { const cards = await response.json(); const result = await addCards(cards); toast(`${result.added} private seed words loaded`); } } catch { /* private seed is deliberately absent from public deployments */ }
 }
 
-function getSyncConfig() { return { url: localStorage.getItem("vocab.supabase.url") || "", key: localStorage.getItem("vocab.supabase.key") || "" }; }
+function getSyncConfig() { return { url: localStorage.getItem("vocab.supabase.url") || DEFAULT_SYNC_CONFIG.url, key: localStorage.getItem("vocab.supabase.key") || DEFAULT_SYNC_CONFIG.key }; }
 async function initSupabase() {
   const config = getSyncConfig(); if (!config.url || !config.key) return null;
   if (state.supabase) return state.supabase;
