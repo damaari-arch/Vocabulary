@@ -1,0 +1,6 @@
+private-data/
+config.js
+.env
+.env.*
+node_modules/
+*.log

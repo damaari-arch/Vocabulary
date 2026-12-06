@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#202938"/>
+  <path d="M126 125h260v44H126zm0 78h260v184H126z" fill="#FAF5E5"/>
+  <path d="M160 238h192v18H160zm0 48h150v18H160zm0 48h112v18H160z" fill="#C89B3C"/>
+  <text x="256" y="163" text-anchor="middle" font-family="Georgia,serif" font-size="36" fill="#202938">V</text>
+</svg>

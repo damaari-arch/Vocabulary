@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#202938" />
+    <meta name="description" content="A private, offline-ready vocabulary study app." />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https:; style-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <title>Vocabulary</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <button class="brand" data-route="study" aria-label="Open study view">VOCABULARY</button>
+        <div class="top-actions">
+          <span id="sync-status" class="sync-status" aria-live="polite">Local</span>
+          <button id="settings-button" class="icon-button" aria-label="Open settings">⋯</button>
+        </div>
+      </header>
+
+      <main id="main" tabindex="-1">
+        <section id="study-view" class="view active" aria-labelledby="study-heading">
+          <h1 id="study-heading" class="sr-only">Study vocabulary</h1>
+          <div class="study-toolbar">
+            <button id="reverse-toggle" class="text-button" aria-pressed="false">Reverse cards: Off</button>
+            <button id="new-session" class="text-button">New session</button>
+          </div>
+
+          <article id="flashcard" class="flashcard" aria-live="polite">
+            <div class="card-header">
+              <div class="counter" id="card-counter">00/00</div>
+              <div id="front-label" class="front-label">WORD</div>
+              <div class="word-row">
+                <h2 id="card-word">Your first card is waiting</h2>
+                <button id="speak-button" class="speak-button" aria-label="Replay pronunciation">◖))</button>
+              </div>
+              <div id="card-pos" class="part-of-speech">Import your vocabulary to begin.</div>
+              <div class="gold-rule"></div>
+            </div>
+
+            <div class="definition-panel">
+              <div id="reverse-prompt" class="reverse-prompt hidden"></div>
+              <div id="answer-content">
+                <p id="card-definition" class="definition">Your cards stay on this device unless you turn on Supabase sync.</p>
+                <div class="example-block">
+                  <span class="detail-label">GENERAL</span>
+                  <p id="card-general-example">Import the supplied Excel file from the Import tab.</p>
+                </div>
+                <div class="example-block">
+                  <span class="detail-label">BUSINESS</span>
+                  <p id="card-business-example">Business examples can be edited in the library.</p>
+                </div>
+                <div class="word-relations">
+                  <div><span class="detail-label">SYNONYMS</span><span id="card-synonyms">—</span></div>
+                  <div><span class="detail-label">ANTONYMS</span><span id="card-antonyms">—</span></div>
+                </div>
+              </div>
+              <button id="reveal-button" class="primary-button hidden">Reveal answer</button>
+              <button id="enrich-button" class="quiet-button hidden">Find dictionary details</button>
+            </div>
+          </article>
+
+          <div id="rating-controls" class="rating-controls" aria-label="Rate this card">
+            <button class="rating again" data-rating="again"><span>Again</span><small>10 min</small></button>
+            <button class="rating good" data-rating="good"><span>Good</span><small>next interval</small></button>
+            <button class="rating easy" data-rating="easy"><span>Easy</span><small>longer interval</small></button>
+          </div>
+        </section>
+
+        <section id="import-view" class="view" aria-labelledby="import-heading">
+          <div class="page-heading">
+            <p class="eyebrow">ADD WORDS</p>
+            <h1 id="import-heading">Import vocabulary</h1>
+            <p>Duplicates are skipped by spelling, regardless of capitalization or extra spaces.</p>
+          </div>
+          <div class="panel-grid">
+            <form id="single-word-form" class="panel">
+              <h2>One word</h2>
+              <label>Word<input id="single-word" required autocomplete="off" /></label>
+              <button class="primary-button" type="submit">Add and enrich</button>
+            </form>
+            <form id="bulk-form" class="panel">
+              <h2>Bulk paste</h2>
+              <label>One word per line, or comma-separated<textarea id="bulk-text" rows="8" required></textarea></label>
+              <button class="primary-button" type="submit">Add words</button>
+            </form>
+            <form id="file-form" class="panel">
+              <h2>Excel, CSV, text, or backup</h2>
+              <label class="file-drop">Choose file<input id="file-input" type="file" accept=".xlsx,.xls,.csv,.txt,.json" required /></label>
+              <p class="hint">For Excel, columns named Word, Definition, Example, POS, Synonyms, Antonyms, and Business Example are recognized.</p>
+              <button class="primary-button" type="submit">Import file</button>
+            </form>
+          </div>
+          <section class="panel enrichment-panel">
+            <h2>Dictionary enrichment</h2>
+            <p>Fill missing parts of speech, synonyms, antonyms, and dictionary examples. Existing definitions and examples are preserved.</p>
+            <button id="enrich-all" class="secondary-button" type="button">Enrich missing details</button>
+          </section>
+          <div id="import-result" class="notice" aria-live="polite"></div>
+        </section>
+
+        <section id="library-view" class="view" aria-labelledby="library-heading">
+          <div class="page-heading library-heading-row">
+            <div><p class="eyebrow">YOUR COLLECTION</p><h1 id="library-heading">Library</h1></div>
+            <button id="add-word-shortcut" class="primary-button">Add words</button>
+          </div>
+          <label class="search-box"><span class="sr-only">Search vocabulary</span><input id="library-search" type="search" placeholder="Search words and definitions" /></label>
+          <div id="library-list" class="library-list"></div>
+        </section>
+
+        <section id="progress-view" class="view" aria-labelledby="progress-heading">
+          <div class="page-heading"><p class="eyebrow">LEARNING</p><h1 id="progress-heading">Progress</h1></div>
+          <div class="metric-grid">
+            <div class="metric"><span id="metric-total">0</span><small>Total words</small></div>
+            <div class="metric"><span id="metric-due">0</span><small>Due now</small></div>
+            <div class="metric"><span id="metric-mastered">0</span><small>Mastered</small></div>
+            <div class="metric"><span id="metric-streak">0</span><small>Day streak</small></div>
+          </div>
+          <section class="panel progress-panel">
+            <h2>Review activity</h2>
+            <div id="activity-bars" class="activity-bars" aria-label="Reviews in the last fourteen days"></div>
+          </section>
+          <section class="panel backup-panel">
+            <h2>Backups</h2>
+            <p>Download a complete JSON backup or a portable CSV copy.</p>
+            <div class="button-row">
+              <button id="export-json" class="primary-button">Download JSON</button>
+              <button id="export-csv" class="secondary-button">Download CSV</button>
+            </div>
+          </section>
+        </section>
+      </main>
+
+      <nav class="bottom-nav" aria-label="Primary navigation">
+        <button data-route="import"><span>＋</span>Import</button>
+        <button data-route="library"><span>▤</span>Library</button>
+        <button data-route="progress"><span>◔</span>Progress</button>
+      </nav>
+    </div>
+
+    <dialog id="edit-dialog">
+      <form id="edit-form" method="dialog">
+        <div class="dialog-heading"><h2>Edit card</h2><button class="icon-button" value="cancel" aria-label="Close">×</button></div>
+        <input id="edit-id" type="hidden" />
+        <label>Word<input id="edit-word" required /></label>
+        <label>Part of speech<input id="edit-pos" /></label>
+        <label>Definition<textarea id="edit-definition" rows="3"></textarea></label>
+        <label>General example<textarea id="edit-general" rows="3"></textarea></label>
+        <label>Business example<textarea id="edit-business" rows="3"></textarea></label>
+        <label>Synonyms<input id="edit-synonyms" placeholder="Comma-separated" /></label>
+        <label>Antonyms<input id="edit-antonyms" placeholder="Comma-separated" /></label>
+        <div class="button-row"><button id="delete-card" type="button" class="danger-button">Delete</button><button class="primary-button" value="default">Save</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="settings-dialog">
+      <form id="settings-form" method="dialog">
+        <div class="dialog-heading"><h2>Settings and sync</h2><button class="icon-button" value="cancel" aria-label="Close">×</button></div>
+        <p class="hint">Supabase settings stay in this browser and are never written into the public source code.</p>
+        <label>Supabase project URL<input id="supabase-url" type="url" placeholder="https://your-project.supabase.co" /></label>
+        <label>Supabase publishable or anon key<input id="supabase-key" type="password" autocomplete="off" /></label>
+        <label>Email<input id="auth-email" type="email" autocomplete="email" /></label>
+        <label>Password<input id="auth-password" type="password" minlength="6" autocomplete="current-password" /></label>
+        <div class="button-row wrap"><button id="sign-in" type="button" class="primary-button">Sign in</button><button id="sign-up" type="button" class="secondary-button">Create account</button><button id="sign-out" type="button" class="quiet-button">Sign out</button></div>
+        <button id="sync-now" type="button" class="secondary-button full-width">Sync now</button>
+        <div id="settings-result" class="notice" aria-live="polite"></div>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
