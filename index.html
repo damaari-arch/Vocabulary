@@ -10,9 +10,9 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
-    <link rel="stylesheet" href="styles.css?v=8" />
+    <link rel="stylesheet" href="styles.css?v=9" />
     <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <script type="module" src="app.js?v=8"></script>
+    <script type="module" src="app.js?v=9"></script>
   </head>
   <body>
     <div class="app-shell">
@@ -20,6 +20,13 @@
         <button class="brand" data-route="study" aria-label="Open study view">VOCABULARY</button>
         <div class="top-actions">
           <span id="sync-status" class="sync-status" aria-live="polite">Local</span>
+          <button id="help-button" class="icon-button info-button" type="button" aria-label="Open help and instructions">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 10.8v6"/>
+              <circle cx="12" cy="7.5" r=".7" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>
           <button id="settings-button" class="icon-button" aria-label="Open settings">
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.09a2 2 0 0 1 1 1.74v.5a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z"/>
@@ -181,6 +188,26 @@
       </form>
     </dialog>
 
+    <dialog id="help-dialog" aria-labelledby="help-heading">
+      <form method="dialog">
+        <div class="dialog-heading"><h2 id="help-heading">How to use Vocabulary</h2><button id="help-close" class="icon-button" value="close" aria-label="Close help">×</button></div>
+        <ol class="help-steps">
+          <li><strong>Import your words.</strong><span>Open Import and add one word, paste a list, or choose an Excel, CSV, text, or backup file. Duplicate spellings are skipped automatically.</span></li>
+          <li><strong>Add dictionary details.</strong><span>Select <em>Enrich missing details</em> to fill available parts of speech, synonyms, antonyms, and examples. Keep the app open until “Enrichment finished” appears.</span></li>
+          <li><strong>Sync after changes.</strong><span>Open the gear and select <em>Sync now</em> after importing, enriching, or editing cards. Wait for “Sync complete” before closing the app or switching devices.</span></li>
+          <li><strong>Study and rate cards.</strong><span>Use Again, Good, or Easy after each answer. The app schedules the next review based on your rating.</span></li>
+          <li><strong>Edit or find a word.</strong><span>Open Library, search for the word, then select its card to update any field.</span></li>
+          <li><strong>Keep a backup.</strong><span>Open Progress to download a JSON backup or a CSV copy of your collection.</span></li>
+        </ol>
+        <section class="help-note" aria-label="Privacy and storage">
+          <h3>Privacy and storage</h3>
+          <p>Your cards remain in this browser until you sign in and select Sync now. Synced cards are stored in your private authenticated account and are not included in the public website code.</p>
+        </section>
+        <button class="primary-button full-width" value="close">Got it</button>
+      </form>
+    </dialog>
+
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </body>
 </html>
+
