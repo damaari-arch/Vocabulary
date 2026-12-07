@@ -162,9 +162,12 @@
     <dialog id="settings-dialog">
       <form id="settings-form" method="dialog">
         <div class="dialog-heading"><h2>Settings and sync</h2><button class="icon-button" value="cancel" aria-label="Close">×</button></div>
-        <p class="hint">Supabase settings stay in this browser and are never written into the public source code.</p>
-        <label>Supabase project URL<input id="supabase-url" type="url" placeholder="https://your-project.supabase.co" /></label>
-        <label>Supabase publishable or anon key<input id="supabase-key" type="password" autocomplete="off" /></label>
+        <p class="hint">The browser-safe Supabase connection is preconfigured. Your password and vocabulary remain private to your authenticated account.</p>
+        <details>
+          <summary>Advanced connection settings</summary>
+          <label>Supabase project URL<input id="supabase-url" type="url" placeholder="https://your-project.supabase.co" /></label>
+          <label>Supabase publishable or anon key<input id="supabase-key" type="password" autocomplete="off" /></label>
+        </details>
         <label>Email<input id="auth-email" type="email" autocomplete="email" /></label>
         <label>Password<input id="auth-password" type="password" minlength="6" autocomplete="current-password" /></label>
         <div class="button-row wrap"><button id="sign-in" type="button" class="primary-button">Sign in</button><button id="sign-up" type="button" class="secondary-button">Create account</button><button id="sign-out" type="button" class="quiet-button">Sign out</button></div>
