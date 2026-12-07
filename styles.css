@@ -30,6 +30,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .top-actions { display: flex; align-items: center; gap: 10px; }
 .sync-status { font-size: .82rem; color: var(--muted); padding: 6px 10px; background: rgba(255,255,255,.55); border-radius: 999px; }
 .icon-button { border: 0; background: transparent; color: var(--navy); font-size: 1.7rem; min-width: 42px; min-height: 42px; }
+.icon-button svg { display: block; width: 25px; height: 25px; margin: auto; }
 main { width: min(100%, 1000px); margin: 0 auto; padding: 28px 20px 44px; }
 main:focus { outline: none; }
 .view { display: none; }
