@@ -125,6 +125,8 @@ dialog form { padding: 24px; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 @media (max-width: 760px) {
+  dialog { width: calc(100vw - 20px); max-height: calc(100dvh - 20px); }
+  dialog form { padding: 20px; }
   main { padding: 20px 14px 36px; }
   .topbar { height: 64px; padding: 0 16px; }
   .panel-grid { grid-template-columns: 1fr; }

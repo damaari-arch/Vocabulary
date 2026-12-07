@@ -12,7 +12,7 @@
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
     <link rel="stylesheet" href="styles.css" />
     <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <script type="module" src="app.js?v=6"></script>
+    <script type="module" src="app.js?v=7"></script>
   </head>
   <body>
     <div class="app-shell">
@@ -166,7 +166,7 @@
 
     <dialog id="settings-dialog">
       <form id="settings-form" method="dialog">
-        <div class="dialog-heading"><h2>Settings and sync</h2><button class="icon-button" value="cancel" aria-label="Close">×</button></div>
+        <div class="dialog-heading"><h2>Settings and sync</h2><button id="settings-close" class="icon-button" type="button" aria-label="Close settings">×</button></div>
         <p class="hint">The browser-safe Supabase connection is preconfigured. Your password and vocabulary remain private to your authenticated account.</p>
         <details>
           <summary>Advanced connection settings</summary>

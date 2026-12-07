@@ -247,6 +247,7 @@ function bindEvents() {
   el("delete-card").addEventListener("click", async () => { const id = el("edit-id").value; if (!confirm("Delete this card?")) return; const card = state.cards.find((item) => item.id === id); if (!card) return; const now = new Date().toISOString(); const tombstone = { ...card, deletedAt: now, updatedAt: now }; await db.put("cards", tombstone); state.cards = state.cards.filter((item) => item.id !== id); state.tombstones.push(tombstone); el("edit-dialog").close(); renderLibrary(); startSession(); });
   el("export-json").addEventListener("click", exportJson); el("export-csv").addEventListener("click", exportCsv);
   el("settings-button").addEventListener("click", () => { const config = getSyncConfig(); el("supabase-url").value = config.url; el("supabase-key").value = config.key; el("settings-dialog").showModal(); });
+  el("settings-close").addEventListener("click", () => el("settings-dialog").close());
   el("settings-form").addEventListener("submit", (event) => event.preventDefault());
   for (const id of ["supabase-url","supabase-key"]) el(id).addEventListener("change", () => { localStorage.setItem("vocab.supabase.url", el("supabase-url").value.trim()); localStorage.setItem("vocab.supabase.key", el("supabase-key").value.trim()); state.supabase = null; });
   el("sign-in").addEventListener("click", async () => { try { el("settings-result").textContent = await signIn(false); } catch (error) { el("settings-result").textContent = error.message; } });
