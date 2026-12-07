@@ -202,8 +202,17 @@ function updateSyncLabel(message) { el("sync-status").textContent = message || (
 async function signIn(create = false) {
   const client = await initSupabase(); if (!client) throw new Error("Add the Supabase URL and key first.");
   const credentials = { email: el("auth-email").value.trim(), password: el("auth-password").value };
+  if (create) credentials.options = { emailRedirectTo: new URL("./", window.location.href).href };
   const result = create ? await client.auth.signUp(credentials) : await client.auth.signInWithPassword(credentials); if (result.error) throw result.error;
   state.user = result.data.user; updateSyncLabel(); return create ? "Account created. Confirm your email if required." : "Signed in.";
+}
+
+async function resendConfirmation() {
+  const client = await initSupabase(); if (!client) throw new Error("Supabase is not configured.");
+  const email = el("auth-email").value.trim(); if (!email) throw new Error("Enter your email first.");
+  const { error } = await client.auth.resend({ type: "signup", email, options: { emailRedirectTo: new URL("./", window.location.href).href } });
+  if (error) throw error;
+  return "Confirmation resent. Use only the newest email link.";
 }
 
 async function syncNow() {
@@ -242,6 +251,7 @@ function bindEvents() {
   for (const id of ["supabase-url","supabase-key"]) el(id).addEventListener("change", () => { localStorage.setItem("vocab.supabase.url", el("supabase-url").value.trim()); localStorage.setItem("vocab.supabase.key", el("supabase-key").value.trim()); state.supabase = null; });
   el("sign-in").addEventListener("click", async () => { try { el("settings-result").textContent = await signIn(false); } catch (error) { el("settings-result").textContent = error.message; } });
   el("sign-up").addEventListener("click", async () => { try { el("settings-result").textContent = await signIn(true); } catch (error) { el("settings-result").textContent = error.message; } });
+  el("resend-confirmation").addEventListener("click", async () => { try { el("settings-result").textContent = await resendConfirmation(); } catch (error) { el("settings-result").textContent = error.message; } });
   el("sign-out").addEventListener("click", async () => { if (state.supabase) await state.supabase.auth.signOut(); state.user = null; updateSyncLabel(); el("settings-result").textContent = "Signed out."; });
   el("sync-now").addEventListener("click", async () => { try { el("settings-result").textContent = await syncNow(); } catch (error) { updateSyncLabel("Sync error"); el("settings-result").textContent = error.message; } });
 }
