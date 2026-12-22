@@ -195,30 +195,49 @@ async function initSupabase() {
   const config = getSyncConfig(); if (!config.url || !config.key) return null;
   if (state.supabase) return state.supabase;
   const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"); state.supabase = createClient(config.url, config.key);
-  const { data } = await state.supabase.auth.getSession(); state.user = data.session?.user || null; updateSyncLabel(); return state.supabase;
+  state.supabase.auth.onAuthStateChange((_event, session) => {
+    state.user = session?.user || null;
+    if (state.user?.email) el("auth-email").value = state.user.email;
+    updateSyncLabel();
+  });
+  const { data, error } = await state.supabase.auth.getSession();
+  if (error) throw error;
+  state.user = data.session?.user || null;
+  if (state.user?.email) el("auth-email").value = state.user.email;
+  updateSyncLabel(); return state.supabase;
 }
 function updateSyncLabel(message) { el("sync-status").textContent = message || (state.user ? "Synced account" : "Local"); }
 
-async function signIn(create = false) {
-  const client = await initSupabase(); if (!client) throw new Error("Add the Supabase URL and key first.");
-  const credentials = { email: el("auth-email").value.trim(), password: el("auth-password").value };
-  if (create) credentials.options = { emailRedirectTo: new URL("./", window.location.href).href };
-  const result = create ? await client.auth.signUp(credentials) : await client.auth.signInWithPassword(credentials); if (result.error) throw result.error;
-  state.user = result.data.user; updateSyncLabel(); return create ? "Account created. Confirm your email if required." : "Signed in.";
+async function sendSignInLink() {
+  const client = await initSupabase(); if (!client) throw new Error("Supabase is not configured.");
+  const field = el("auth-email");
+  const email = field.value.trim();
+  if (!email || !field.checkValidity()) throw new Error("Enter your valid email address first.");
+  const { error } = await client.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: false, emailRedirectTo: new URL("./", window.location.href).href }
+  });
+  if (error) throw error;
+  return "Check your email for a one-time sign-in link. Open the newest link in Safari.";
 }
 
-async function resendConfirmation() {
-  const client = await initSupabase(); if (!client) throw new Error("Supabase is not configured.");
-  const email = el("auth-email").value.trim(); if (!email) throw new Error("Enter your email first.");
-  const { error } = await client.auth.resend({ type: "signup", email, options: { emailRedirectTo: new URL("./", window.location.href).href } });
-  if (error) throw error;
-  return "Confirmation resent. Use only the newest email link.";
+async function fetchAllRows(client, table, columns, orderColumn) {
+  const rows = [];
+  const pageSize = 500;
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await client.from(table).select(columns).order(orderColumn).range(from, from + pageSize - 1);
+    if (error) throw error;
+    rows.push(...data);
+    if (data.length < pageSize) return rows;
+  }
 }
 
 async function syncNow() {
   const client = await initSupabase(); const { data: sessionData } = await client.auth.getSession(); const user = sessionData.session?.user; if (!user) throw new Error("Sign in before syncing."); updateSyncLabel("Syncing…");
-  const [{ data: remoteCards, error: cardError }, { data: remoteReviews, error: reviewError }] = await Promise.all([client.from("vocabulary_cards").select("payload,updated_at"), client.from("review_events").select("payload,reviewed_at")]);
-  if (cardError || reviewError) throw cardError || reviewError;
+  const [remoteCards, remoteReviews] = await Promise.all([
+    fetchAllRows(client, "vocabulary_cards", "payload,updated_at", "card_id"),
+    fetchAllRows(client, "review_events", "payload,reviewed_at", "review_id")
+  ]);
   const mergedCardMap = new Map([...state.cards, ...state.tombstones].map((card) => [card.id, card]));
   for (const row of remoteCards || []) { const local = mergedCardMap.get(row.payload.id); if (!local || new Date(row.payload.updatedAt || row.updated_at) > new Date(local.updatedAt || 0)) mergedCardMap.set(row.payload.id, row.payload); }
   const mergedReviewMap = new Map(state.reviews.map((review) => [review.id, review]));
@@ -252,17 +271,35 @@ function bindEvents() {
   el("settings-close").addEventListener("click", () => el("settings-dialog").close());
   el("settings-form").addEventListener("submit", (event) => event.preventDefault());
   for (const id of ["supabase-url","supabase-key"]) el(id).addEventListener("change", () => { localStorage.setItem("vocab.supabase.url", el("supabase-url").value.trim()); localStorage.setItem("vocab.supabase.key", el("supabase-key").value.trim()); state.supabase = null; });
-  el("sign-in").addEventListener("click", async () => { try { el("settings-result").textContent = await signIn(false); } catch (error) { el("settings-result").textContent = error.message; } });
-  el("sign-up").addEventListener("click", async () => { try { el("settings-result").textContent = await signIn(true); } catch (error) { el("settings-result").textContent = error.message; } });
-  el("resend-confirmation").addEventListener("click", async () => { try { el("settings-result").textContent = await resendConfirmation(); } catch (error) { el("settings-result").textContent = error.message; } });
+  el("sign-in").addEventListener("click", async () => {
+    const button = el("sign-in"); button.disabled = true;
+    try { el("settings-result").textContent = await sendSignInLink(); }
+    catch (error) { el("settings-result").textContent = error.message; }
+    finally { button.disabled = false; }
+  });
   el("sign-out").addEventListener("click", async () => { if (state.supabase) await state.supabase.auth.signOut(); state.user = null; updateSyncLabel(); el("settings-result").textContent = "Signed out."; });
   el("sync-now").addEventListener("click", async () => { try { el("settings-result").textContent = await syncNow(); } catch (error) { updateSyncLabel("Sync error"); el("settings-result").textContent = error.message; } });
 }
 
 async function init() {
   bindEvents(); await refreshState(); await loadPrivateSeed(); await refreshState(); startSession();
+  // Supabase must process the email callback before routing replaces the URL fragment.
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  const query = new URLSearchParams(location.search);
+  const callbackError = fragment.get("error_description") || query.get("error_description");
+  const isAuthCallback = fragment.has("access_token") || fragment.has("error") || query.has("code") || query.has("error");
+  if (isAuthCallback) {
+    try {
+      await initSupabase();
+      el("settings-result").textContent = callbackError || (state.user ? "Signed in. Select Sync now to load your vocabulary." : "Sign-in link expired or invalid. Request a new link.");
+    } catch (error) { el("settings-result").textContent = callbackError || error.message; }
+    el("settings-dialog").showModal();
+    // Remove auth callback parameters only after the SDK has processed them.
+    history.replaceState(null, "", new URL("./", location.href).pathname);
+  } else {
+    initSupabase().catch(() => updateSyncLabel("Local"));
+  }
   const routeName = location.hash.slice(1); route(["study","import","library","progress"].includes(routeName) ? routeName : "study");
-  initSupabase().catch(() => updateSyncLabel("Local"));
   if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
 
