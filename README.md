@@ -10,7 +10,7 @@ A static, mobile-responsive vocabulary study app designed for GitHub Pages. It u
 - Reverse cards, searchable library, editing, and progress history
 - Individual, bulk text, CSV, Excel, and JSON backup imports with deduplication
 - JSON and CSV backups
-- Optional passwordless email-link authentication and cross-device sync
+- Optional passwordless email-code authentication and cross-device sync
 - Installable PWA with offline app shell
 
 ## Local preview
@@ -35,7 +35,8 @@ The build process places the uploaded vocabulary in `private-data/seed-vocabular
 2. Run `supabase-schema.sql` in its SQL editor.
 3. In Authentication settings, configure the GitHub Pages URL as an allowed site URL.
 4. Configure the project's URL and publishable key in the application source before deployment.
-5. Use an existing authorized account. In Settings, request a secure email link and open it in the same browser. Your vocabulary loads automatically; use **Sync now** to retry or synchronize subsequent changes.
+5. In Supabase Authentication > Email Templates, configure the Magic link or OTP template to include the verification code (`{{ .Token }}`) rather than a one-time link. The app uses existing authorized accounts only.
+6. In Settings, request a six-digit email code, enter the newest code, and select **Verify and load words**. Your vocabulary loads automatically; use **Sync now** to retry or synchronize subsequent changes.
 
 The deployed application uses its preconfigured project URL and browser-safe publishable key, ignoring obsolete browser-specific overrides. Supabase row-level security is the privacy boundary. Never put the `service_role` key in this app.
 

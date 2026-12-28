@@ -10,9 +10,9 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
-    <link rel="stylesheet" href="styles.css?v=11" />
+    <link rel="stylesheet" href="styles.css?v=12" />
     <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <script type="module" src="app.js?v=11"></script>
+    <script type="module" src="app.js?v=12"></script>
   </head>
   <body>
     <div class="app-shell">
@@ -174,10 +174,12 @@
     <dialog id="settings-dialog">
       <form id="settings-form" method="dialog">
         <div class="dialog-heading"><h2>Settings and sync</h2><button id="settings-close" class="icon-button" type="button" aria-label="Close settings">×</button></div>
-        <p class="hint">Sign in with a secure email link to load your private vocabulary. No password is needed.</p>
+        <p class="hint">Sign in with a six-digit email verification code to load your private vocabulary. No password is needed.</p>
         <label>Email<input id="auth-email" type="email" autocomplete="email" /></label>
-        <div class="button-row wrap"><button id="sign-in" type="button" class="primary-button">Email me a sign-in link</button><button id="sign-out" type="button" class="quiet-button">Sign out</button></div>
-        <p class="hint">Open the newest email link in the same browser where you want to study. Your words will load automatically; use Sync now to retry if needed.</p>
+        <div class="button-row wrap"><button id="sign-in" type="button" class="primary-button">Send verification code</button><button id="sign-out" type="button" class="quiet-button">Sign out</button></div>
+        <label>Verification code<input id="auth-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit code" /></label>
+        <button id="verify-code" type="button" class="primary-button full-width">Verify and load words</button>
+        <p class="hint">Read the newest code in your email, then enter it here. Your words load automatically after verification.</p>
         <button id="sync-now" type="button" class="secondary-button full-width">Sync now</button>
         <div id="settings-result" class="notice" aria-live="polite"></div>
       </form>

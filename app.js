@@ -209,7 +209,7 @@ async function initSupabase() {
 }
 function updateSyncLabel(message) { el("sync-status").textContent = message || (state.user ? "Synced account" : "Local"); }
 
-async function sendSignInLink() {
+async function sendSignInCode() {
   const client = await initSupabase(); if (!client) throw new Error("Supabase is not configured.");
   const field = el("auth-email");
   const email = field.value.trim();
@@ -219,7 +219,24 @@ async function sendSignInLink() {
     options: { shouldCreateUser: false, emailRedirectTo: new URL("./", window.location.href).href }
   });
   if (error) throw error;
-  return "Check your email for a one-time sign-in link. Open the newest link in Safari.";
+  return "Check your email for the newest six-digit code, then enter it below.";
+}
+
+async function verifySignInCode() {
+  const client = await initSupabase();
+  if (!client) throw new Error("Supabase is not configured.");
+  const field = el("auth-email");
+  const email = field.value.trim();
+  const token = el("auth-code").value.trim();
+  if (!email || !field.checkValidity()) throw new Error("Enter your valid email address first.");
+  if (!/^\d{6}$/.test(token)) throw new Error("Enter the six-digit code from your email.");
+  const { data, error } = await client.auth.verifyOtp({ email, token, type: "email" });
+  if (error) throw error;
+  if (!data.session?.user) throw new Error("Sign-in did not complete. Request a new code.");
+  state.user = data.session.user;
+  el("auth-code").value = "";
+  updateSyncLabel("Signed in");
+  return data.session.user;
 }
 
 async function fetchAllRows(client, table, columns, orderColumn) {
@@ -273,9 +290,24 @@ function bindEvents() {
   el("settings-form").addEventListener("submit", (event) => event.preventDefault());
   el("sign-in").addEventListener("click", async () => {
     const button = el("sign-in"); button.disabled = true;
-    try { el("settings-result").textContent = await sendSignInLink(); }
+    try { el("settings-result").textContent = await sendSignInCode(); }
     catch (error) { el("settings-result").textContent = error.message; }
     finally { button.disabled = false; }
+  });
+  el("verify-code").addEventListener("click", async () => {
+    const button = el("verify-code");
+    button.disabled = true;
+    el("sign-in").disabled = true;
+    try {
+      await verifySignInCode();
+      el("settings-result").textContent = "Signed in. Loading vocabulary…";
+      try { el("settings-result").textContent = await syncNow(); }
+      catch (error) { updateSyncLabel("Sync error"); el("settings-result").textContent = "Signed in, but sync failed: " + error.message + ". Tap Sync now to retry."; }
+    } catch (error) { el("settings-result").textContent = error.message || "Verification failed. Request a new code."; }
+    finally { button.disabled = false; el("sign-in").disabled = false; }
+  });
+  el("auth-code").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") { event.preventDefault(); el("verify-code").click(); }
   });
   el("sign-out").addEventListener("click", async () => { if (state.supabase) await state.supabase.auth.signOut(); state.user = null; updateSyncLabel(); el("settings-result").textContent = "Signed out."; });
   el("sync-now").addEventListener("click", async () => { try { el("settings-result").textContent = await syncNow(); } catch (error) { updateSyncLabel("Sync error"); el("settings-result").textContent = error.message; } });
@@ -291,7 +323,7 @@ async function init() {
   if (isAuthCallback) {
     try {
       await initSupabase();
-      el("settings-result").textContent = callbackError || (state.user ? await syncNow() : "Sign-in link expired or invalid. Request a new link.");
+      el("settings-result").textContent = callbackError || (state.user ? await syncNow() : "Sign-in link expired or invalid. Request a new verification code.");
     } catch (error) { updateSyncLabel("Sync error"); el("settings-result").textContent = callbackError || error.message; }
     el("settings-dialog").showModal();
     // Remove auth callback parameters only after the SDK has processed them.
