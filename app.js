@@ -190,7 +190,8 @@ async function loadPrivateSeed() {
   try { const response = await fetch("./private-data/seed-vocabulary.json", { cache: "no-store" }); if (response.ok) { const cards = await response.json(); const result = await addCards(cards); toast(`${result.added} private seed words loaded`); } } catch { /* private seed is deliberately absent from public deployments */ }
 }
 
-function getSyncConfig() { return { url: localStorage.getItem("vocab.supabase.url") || DEFAULT_SYNC_CONFIG.url, key: localStorage.getItem("vocab.supabase.key") || DEFAULT_SYNC_CONFIG.key }; }
+// Always use the app’s configured private backend. Old device-specific overrides may be invalid.
+function getSyncConfig() { return DEFAULT_SYNC_CONFIG; }
 async function initSupabase() {
   const config = getSyncConfig(); if (!config.url || !config.key) return null;
   if (state.supabase) return state.supabase;
@@ -267,10 +268,9 @@ function bindEvents() {
   el("export-json").addEventListener("click", exportJson); el("export-csv").addEventListener("click", exportCsv);
   el("help-button").addEventListener("click", () => el("help-dialog").showModal());
   el("help-close").addEventListener("click", () => el("help-dialog").close());
-  el("settings-button").addEventListener("click", () => { const config = getSyncConfig(); el("supabase-url").value = config.url; el("supabase-key").value = config.key; el("settings-dialog").showModal(); });
+  el("settings-button").addEventListener("click", () => el("settings-dialog").showModal());
   el("settings-close").addEventListener("click", () => el("settings-dialog").close());
   el("settings-form").addEventListener("submit", (event) => event.preventDefault());
-  for (const id of ["supabase-url","supabase-key"]) el(id).addEventListener("change", () => { localStorage.setItem("vocab.supabase.url", el("supabase-url").value.trim()); localStorage.setItem("vocab.supabase.key", el("supabase-key").value.trim()); state.supabase = null; });
   el("sign-in").addEventListener("click", async () => {
     const button = el("sign-in"); button.disabled = true;
     try { el("settings-result").textContent = await sendSignInLink(); }
@@ -291,13 +291,17 @@ async function init() {
   if (isAuthCallback) {
     try {
       await initSupabase();
-      el("settings-result").textContent = callbackError || (state.user ? "Signed in. Select Sync now to load your vocabulary." : "Sign-in link expired or invalid. Request a new link.");
-    } catch (error) { el("settings-result").textContent = callbackError || error.message; }
+      el("settings-result").textContent = callbackError || (state.user ? await syncNow() : "Sign-in link expired or invalid. Request a new link.");
+    } catch (error) { updateSyncLabel("Sync error"); el("settings-result").textContent = callbackError || error.message; }
     el("settings-dialog").showModal();
     // Remove auth callback parameters only after the SDK has processed them.
     history.replaceState(null, "", new URL("./", location.href).pathname);
   } else {
-    initSupabase().catch(() => updateSyncLabel("Local"));
+    initSupabase().then(async () => {
+      if (state.user && !state.cards.length && !state.tombstones.length) {
+        try { await syncNow(); } catch (error) { updateSyncLabel("Sync error"); el("settings-result").textContent = error.message; }
+      }
+    }).catch(() => updateSyncLabel("Local"));
   }
   const routeName = location.hash.slice(1); route(["study","import","library","progress"].includes(routeName) ? routeName : "study");
   if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("./sw.js").catch(() => {});
